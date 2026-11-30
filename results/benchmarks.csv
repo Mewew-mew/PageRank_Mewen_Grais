@@ -1,0 +1,4 @@
+timestamp_utc,dataset_label,cluster_nodes,num_partitions,checkpoint_mode,aqe_enabled,num_nodes,num_edges,num_dangling,prep_graph_s,pr_total_s,pr_avg_iter_s,pr_min_iter_s,pr_max_iter_s,ppr_total_s,ppr_avg_iter_s,ppr_min_iter_s,ppr_max_iter_s,exchange_count_pr,exchange_count_ppr,ppr_threshold_used
+2026-11-30T15:30:12+00:00,full_2018,2,96,local,False,13685336,163362641,16438,300.825,1842.429,92.121,70.82,100.304,1831.52,91.576,79.445,97.971,1,1,7.307091327534816e-07
+2026-11-30T16:28:25+00:00,full_2018,4,96,local,False,13685336,163362641,16438,176.46,969.24,48.462,41.916,51.087,827.966,41.398,31.521,50.545,1,1,7.307091327534816e-07
+2026-11-30T18:09:35+00:00,full_2018,6,96,local,False,13685336,163362641,16438,146.261,740.521,37.026,34.077,38.527,644.224,32.211,28.878,38.342,1,1,7.307091327534816e-07

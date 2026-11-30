@@ -100,8 +100,6 @@ def build_spark_session(config: Optional[SparkConfig] = None) -> SparkSession:
     """
     cfg = config or SparkConfig()
 
-    # Sous Windows, PySpark cherche par défaut `python3` (alias Microsoft Store cassé)
-    # si PYSPARK_PYTHON n'est pas défini. `setdefault` préserve la config Dataproc sur cluster.
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 

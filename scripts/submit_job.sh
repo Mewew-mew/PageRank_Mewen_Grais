@@ -47,14 +47,26 @@ ZIP_PATH="/tmp/pagerank_src.zip"
 rm -f "${ZIP_PATH}"
 (cd "${REPO_ROOT}" && zip -rq "${ZIP_PATH}" src -x "*/__pycache__/*" "*.pyc")
 
-# Propriétés Spark calibrées pour n2-standard-4 (4 vCPU / 16 Go RAM par worker) :
-# - 1 exécuteur par worker (4 cœurs, 10 Go heap + 2 Go overhead = 12 Go <= 16 Go)
-# - K = 96 partitions fixes (multiple commun de 8, 16 et 24 cœurs)
+# Déduction automatique du nombre d'exécuteurs depuis le suffixe du cluster (ex. -4w -> 4)
+# Obligatoire quand `spark.dynamicAllocation.enabled=false`, sinon YARN plafonne à 2 exécuteurs !
+if [[ "${CLUSTER_NAME}" =~ -([0-9]+)w$ ]]; then
+  NUM_EXECUTORS="${BASH_REMATCH[1]}"
+else
+  echo "Erreur : impossible de déduire NUM_EXECUTORS depuis '${CLUSTER_NAME}' (attendu: *-2w, *-4w, *-6w)." >&2
+  exit 1
+fi
+
+# Propriétés Spark calibrées pour n2-highmem-2 (2 vCPU / 16 Go RAM par worker) :
+# - 1 exécuteur par worker (`spark.executor.instances=${NUM_EXECUTORS}`, 2 cœurs)
+# - 9g heap + 1536m overhead = 10.5 Go (laisse la place à l'ApplicationMaster YARN ~1 Go
+#   sur le worker qui l'héberge afin que les N exécuteurs démarrent tous à 100 % !)
+# - K = 96 partitions fixes (multiple commun de 4, 8 et 12 cœurs sur 2/4/6 workers)
 # - AQE = false et autoBroadcastJoinThreshold = -1 (garantie 1 seul Exchange)
 SPARK_PROPS=(
-  "spark.executor.cores=4"
-  "spark.executor.memory=10g"
-  "spark.executor.memoryOverhead=2g"
+  "spark.executor.instances=${NUM_EXECUTORS}"
+  "spark.executor.cores=2"
+  "spark.executor.memory=9g"
+  "spark.executor.memoryOverhead=1536m"
   "spark.driver.memory=8g"
   "spark.sql.shuffle.partitions=96"
   "spark.sql.adaptive.enabled=false"
@@ -64,7 +76,7 @@ SPARK_PROPS=(
 )
 PROPS_CSV="$(IFS=,; echo "${SPARK_PROPS[*]}")"
 
-echo ">>> Soumission du stage '${STAGE}' sur ${CLUSTER_NAME} (${REGION})..."
+echo ">>> Soumission du stage '${STAGE}' sur ${CLUSTER_NAME} (${REGION}) avec ${NUM_EXECUTORS} exécuteurs..."
 gcloud dataproc jobs submit pyspark "${REPO_ROOT}/src/main.py" \
   --cluster="${CLUSTER_NAME}" \
   --region="${REGION}" \
