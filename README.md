@@ -257,7 +257,61 @@ Arguments: hashpartitioning(page_id#469, 96), ENSURE_REQUIREMENTS
 
 ---
 
-## 7. Références
+## 7. Bonus — Évolution dans le temps : 2008 vs 2018
+
+Nous avons relancé exactement le même pipeline (`prepare` en `344,21 s` puis `run` sur 6 workers : `73,06 s` prep, `11,34 s/iter` PR, `9,67 s/iter` PPR, `Exchanges = 1`, `sum(r_20) = 1.00000000`) sur l'instantané du **1er mars 2008** (`enwiki.wikilink_graph.2008-03-01.csv.gz`, résultats complets dans [`results/top20_pr_2008.csv`](results/top20_pr_2008.csv), [`results/top20_ppr_nantes_2008.csv`](results/top20_ppr_nantes_2008.csv) et [`results/top20_ratio_ppr_pr_2008.csv`](results/top20_ratio_ppr_pr_2008.csv)).
+
+### 7.1. Comparaison structurelle (10 ans d'évolution)
+
+| Critère | Instantané 2008 | Instantané 2018 | Évolution (×) |
+| :--- | ---: | ---: | ---: |
+| Nombre de pages ($N$) | 3 676 055 | 13 685 336 | **×3.72** |
+| Nombre de liens propres ($M$) | 50 229 695 | 163 362 641 | **×3.25** |
+| *Dangling nodes* ($\deg = 0$) | 205 415 (5.59 %) | 16 438 (0.12 %) | **÷12.5** |
+| Seuil PPR retenu ($10/N$) | `2.72e-06` | `7.31e-07` | — |
+| Temps PR / iter. (6 workers) | `11.34 s` | `37.03 s` | ×3.27 *(linéaire en $M$)* |
+
+### 7.2. Le centre de Wikipedia a-t-il changé en 10 ans ? (Top 10 PR)
+
+| Rang | Top PR **2008** | `PR 2008` | Top PR **2018** | `PR 2018` |
+| ---: | :--- | ---: | :--- | ---: |
+| 1 | **United States** | 0.003519 | **United States** | 0.001415 |
+| 2 | United Kingdom | 0.001421 | World War II | 0.000655 |
+| 3 | **2007** | 0.001301 | United Kingdom | 0.000619 |
+| 4 | Germany | 0.001204 | Germany | 0.000558 |
+| 5 | **2006** | 0.001190 | The New York Times | 0.000527 |
+| 6 | England | 0.001166 | Association football | 0.000526 |
+| 7 | Race and ethnicity in the US Census | 0.001107 | List of sovereign states | 0.000524 |
+| 8 | Canada | 0.001079 | Race and ethnicity in the US Census | 0.000500 |
+| 9 | **2005** | 0.000996 | India | 0.000492 |
+| 10 | World War II | 0.000910 | Canada | 0.000469 |
+
+- **Ce qui ne change pas** : `United States` reste solidement le centre de gravité de Wikipedia anglophone (ainsi que `United Kingdom`, `Germany`, `Canada`, `World War II`, `Race and ethnicity in the United States Census`).
+- **Le changement majeur (disparition totale des années !)** : en 2008, **6 pages d'années** (`2007`, `2006`, `2005`, `2004`, `2003`, `2001`) figuraient dans le Top 20 mondial (et même dans le Top 20 PPR de Nantes !). Elles ont **complètement disparu** en 2018 : à l'époque, le manuel de style Wikipedia (*MOS:DATE*) recommandait de lier systématiquement chaque date/année dans les articles, pratique dépréciée et nettoyée massivement par bots à partir de fin 2008. En 2018, ces artefacts syntaxiques laissent place aux grands hubs thématiques et éditoriaux (`World War II` #10 → #2, `The New York Times` #5, `Association football` #6, `List of sovereign states` #7, `Animal` #12, `China` #14).
+
+### 7.3. Le voisinage spécifique de Nantes a-t-il changé ? (Top 10 ratio `PPR / PR`)
+
+| Rang | Top `PPR / PR` **2008** | Ratio 2008 | Top `PPR / PR` **2018** | Ratio 2018 |
+| ---: | :--- | ---: | :--- | ---: |
+| 1 | **Nantes** | 17 160 | **Nantes** | 14 064 |
+| 2 | Alain Barbe-Torte | 8 992 | Brittany (region) | 8 275 |
+| 3 | Castle of the Dukes of Brittany | 8 992 | Château des Ducs de Bretagne | 8 275 |
+| 4 | Passage Pommeraye | 8 992 | Ile de Nantes | 8 275 |
+| 5 | Nantes cathedral | 8 992 | West France | 7 851 |
+| 6 | Théâtre Graslin | 8 861 | Passage Pommeraye | 7 820 |
+| 7 | Université de Nantes | 8 756 | Coupes de France | 7 751 |
+| 8 | Chronicle of Nantes | 8 755 | Palais de la Bourse (Nantes) | 7 512 |
+| 9 | Notre-Dame-des-Landes | 7 974 | Cantons of Nantes | 7 497 |
+| 10 | Machines of the Isle of Nantes | 7 780 | Paul-Louis Rossi | 7 317 |
+
+- **Continuité patrimoniale** : le `Château des Ducs de Bretagne` (#3 en 2008 sous son titre anglais *Castle of the Dukes of Brittany*, #3 en 2018 sous son titre français) et le `Passage Pommeraye` (#4 en 2008, #6 en 2018) demeurent des marqueurs identitaires constants.
+- **Reflet de l'actualité politique, urbaine et institutionnelle sur 10 ans** :
+  - **Vie politique** : **`Jean-Marc Ayrault`** (#18 en 2008, alors maire de Nantes) laisse la place à **`Johanna Rolland`** (#14 en 2018, élue maire en 2014).
+  - **Culture & urbanisme** : en 2008, l'article anglophone sur Nantes (plus court, moins de liens sortants) mettait fortement en avant `Machines of the Isle of Nantes` (#10, inaugurées en 2007), `Notre-Dame-des-Landes` (#9), `Université de Nantes` (#7), `École des mines de Nantes` (#15), `Théâtre Graslin` (#6), `Claire Bretécher` (#17) et `Tri Yann` (#19). En 2018, l'article s'est enrichi autour du réaménagement urbain (`Île de Nantes` #4 et #12, `Tour Bretagne` #13, `Estuaire (biennale)` #16, `École de design Nantes Atlantique` #19).
+
+---
+
+## 8. Références
 
 - S. Brin, L. Page. *The Anatomy of a Large-Scale Hypertextual Web Search Engine*. Computer Networks and ISDN Systems 30(1-7), 1998.
 - L. Page, S. Brin, R. Motwani, T. Winograd. *The PageRank Citation Ranking: Bringing Order to the Web*. Stanford InfoLab, 1999.
