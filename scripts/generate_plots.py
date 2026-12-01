@@ -89,9 +89,12 @@ def plot_scalability() -> Path:
     ax2.plot(nodes, ppr_speedup, "-s", color="#10b981", linewidth=2.4, markersize=8, label="PPR Nantes (speedup réel)", zorder=4)
 
     for n, sp_pr, sp_ppr in zip(nodes, pr_speedup, ppr_speedup):
-        if n > 2:
+        if n == 4:
             ax2.annotate(f"{sp_pr:.2f}×", (n, sp_pr), textcoords="offset points", xytext=(0, -16), ha="center", fontsize=9.5, fontweight="bold", color="#1d4ed8")
             ax2.annotate(f"{sp_ppr:.2f}×", (n, sp_ppr), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=9.5, fontweight="bold", color="#047857")
+        elif n == 6:
+            ax2.annotate(f"{sp_pr:.2f}×", (n, sp_pr), textcoords="offset points", xytext=(0, -16), ha="center", fontsize=9.5, fontweight="bold", color="#1d4ed8")
+            ax2.annotate(f"{sp_ppr:.2f}×", (n, sp_ppr), textcoords="offset points", xytext=(-4, -17), ha="center", fontsize=9.5, fontweight="bold", color="#047857")
 
     ax2.set_xticks(nodes)
     ax2.set_xticklabels([f"{n} workers" for n in nodes])
@@ -134,7 +137,9 @@ def plot_top_pr_and_ratio() -> Path:
     bars2 = ax2.barh(ratio_df["page_title"], ratio_df["ratio_ppr_pr"], color=colors_ratio, zorder=3)
     ax2.set_xlabel("Ratio PPR(p) / PR(p)  (seuil PPR ≥ 10/N)")
     ax2.set_title("Top 15 Ratio PPR / PR depuis Nantes (67453)")
-    ax2.set_xlim(0, ratio_df["ratio_ppr_pr"].max() * 1.22)
+    ax2.set_xlim(0, ratio_df["ratio_ppr_pr"].max() * 1.24)
+    ax2.set_xticks([0, 4000, 8000, 12000, 16000])
+    ax2.set_xticklabels(["0", "4 000", "8 000", "12 000", "16 000"])
     for bar, val in zip(bars2, ratio_df["ratio_ppr_pr"]):
         ax2.text(val + 180, bar.get_y() + bar.get_height() / 2, f"{val:,.0f}×", va="center", fontsize=8.5, color="#064e3b")
 
@@ -197,7 +202,7 @@ def plot_evolution_2008_vs_2018() -> Path:
     pr_2008 = pd.read_csv(RESULTS_DIR / "top20_pr_2008.csv").head(10).iloc[::-1]
     pr_2018 = pd.read_csv(RESULTS_DIR / "top20_pr.csv").head(10).iloc[::-1]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 5.6), dpi=180)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 6.4), dpi=180)
     fig.suptitle(
         "Bonus : Évolution du centre de Wikipedia en 10 ans (2008 vs 2018)",
         fontsize=13,
@@ -208,30 +213,31 @@ def plot_evolution_2008_vs_2018() -> Path:
     # --- Gauche : Top 10 PR 2008 (les années en rouge/orange) ---
     c2008 = ["#ef4444" if str(t).isdigit() else "#3b82f6" for t in pr_2008["page_title"]]
     b1 = ax1.barh(pr_2008["page_title"], pr_2008["pr"] * 1000.0, color=c2008, zorder=3)
-    ax1.set_title("Top 10 PageRank — 2008 (3,68M pages · 50,2M liens)")
+    ax1.set_title("Top 10 PR — 2008\n(3,68M pages · 50,2M liens)")
     ax1.set_xlabel("Score PageRank (× 10⁻³)")
-    ax1.set_xlim(0, pr_2008["pr"].max() * 1000.0 * 1.24)
+    ax1.set_xlim(0, pr_2008["pr"].max() * 1000.0 * 1.25)
     for bar, val in zip(b1, pr_2008["pr"] * 1000.0):
         ax1.text(val + 0.05, bar.get_y() + bar.get_height() / 2, f"{val:.3f}", va="center", fontsize=8.5)
-    # Légende couleur années
     from matplotlib.patches import Patch
     ax1.legend(
         handles=[
             Patch(facecolor="#ef4444", label="Pages d'années (date-linking 2008)"),
             Patch(facecolor="#3b82f6", label="Entités géopolitiques / historiques"),
         ],
-        loc="lower right",
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.15),
+        ncol=1,
         frameon=True,
         facecolor="white",
-        fontsize=8.5,
+        fontsize=9,
     )
 
     # --- Droite : Top 10 PR 2018 ---
     c2018 = ["#10b981" if t in {"The New York Times", "Association football", "List of sovereign states", "India"} else "#2563eb" for t in pr_2018["page_title"]]
     b2 = ax2.barh(pr_2018["page_title"], pr_2018["pr"] * 1000.0, color=c2018, zorder=3)
-    ax2.set_title("Top 10 PageRank — 2018 (13,68M pages · 163,4M liens)")
+    ax2.set_title("Top 10 PR — 2018\n(13,68M pages · 163,4M liens)")
     ax2.set_xlabel("Score PageRank (× 10⁻³)")
-    ax2.set_xlim(0, pr_2018["pr"].max() * 1000.0 * 1.24)
+    ax2.set_xlim(0, pr_2018["pr"].max() * 1000.0 * 1.25)
     for bar, val in zip(b2, pr_2018["pr"] * 1000.0):
         ax2.text(val + 0.02, bar.get_y() + bar.get_height() / 2, f"{val:.3f}", va="center", fontsize=8.5)
     ax2.legend(
@@ -239,13 +245,15 @@ def plot_evolution_2008_vs_2018() -> Path:
             Patch(facecolor="#10b981", label="Nouveaux entrants Top 10 en 2018"),
             Patch(facecolor="#2563eb", label="Déjà présents dans le Top 10 en 2008"),
         ],
-        loc="lower right",
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.15),
+        ncol=1,
         frameon=True,
         facecolor="white",
-        fontsize=8.5,
+        fontsize=9,
     )
 
-    fig.tight_layout(rect=[0, 0, 1, 0.93])
+    fig.tight_layout(rect=[0, 0.06, 1, 0.93])
     out = FIGURES_DIR / "evolution_2008_vs_2018.png"
     fig.savefig(out, dpi=180)
     plt.close(fig)

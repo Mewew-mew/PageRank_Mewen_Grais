@@ -134,6 +134,8 @@ Pour choisir ce seuil sans arbitraire, nous avons mesuré la couverture en nombr
 | `1e-5` | `1.00e-05` | 8 523 | 0.062 % | 50.55 % | 14 064.49 |
 | `1e-4` | `1.00e-04` | 722 | 0.005 % | 34.11 % | 14 064.49 |
 
+![Justification du seuil minimal PPR](results/figures/ppr_threshold_selection.png)
+
 **Justification du seuil retenu (`10 / N ≈ 7.31 × 10⁻⁷`) :**
 - Exiger $\text{PPR}(p) \ge 10/N$ impose qu'une page soit **au moins 10 fois plus probable depuis Nantes que dans une marche uniforme**.
 - Ce seuil élimine **99 % du graphe** (tout le bruit de longue traîne à 3+ sauts) pour ne retenir que le **top 1,01 %** des pages (`137 656` pages), tout en conservant **78,2 % de la masse totale de probabilité PPR** (contre seulement 34 % à `1e-4` qui deviendrait trop restrictif).
@@ -163,6 +165,8 @@ Pour choisir ce seuil sans arbitraire, nous avons mesuré la couverture en nombr
 | 18 | 45138510 | Timeline of Nantes | 0.00022143 | 3.86e-08 | 5 737.72 |
 | 19 | 40827317 | École de design Nantes Atlantique | 0.00023195 | 4.42e-08 | 5 250.57 |
 | 20 | 15810211 | Piriac-sur-Mer | 0.00022653 | 4.32e-08 | 5 241.52 |
+
+![Top 15 PageRank classique vs Ratio PPR/PR Nantes](results/figures/top20_pr_and_ratio.png)
 
 ### 4.4. Commentaire comparatif : PPR brut vs `PPR(p) / PR(p)`
 La comparaison entre les deux tableaux illustre parfaitement la propriété fondamentale du PageRank personnalisé :
@@ -196,6 +200,8 @@ Un fichier `.csv.gz` est non découpable (*non-splittable*) et lu sur **un seul 
 | **2** | 4 | 300.83 s | 1 842.43 s | 92.12 s | **1.00×** | 1 831.52 s | 91.58 s | **1.00×** |
 | **4** | 8 | 176.46 s (1.70×) | 969.24 s | 48.46 s | **1.90×** | 827.97 s | 41.40 s | **2.21×** |
 | **6** | 12 | 146.26 s (2.06×) | 740.52 s | 37.03 s | **2.49×** | 644.22 s | 32.21 s | **2.84×** |
+
+![Scalabilité et Speedup sur Google Cloud Dataproc (2, 4, 6 workers)](results/figures/scalability_benchmarks.png)
 
 ### Analyse de la scalabilité
 1. **Excellente scalabilité des itérations grâce au co-partitionnement (1 seul `Exchange`)** :
@@ -286,6 +292,8 @@ Nous avons relancé exactement le même pipeline (`prepare` en `344,21 s` puis `
 | 9 | **2005** | 0.000996 | India | 0.000492 |
 | 10 | World War II | 0.000910 | Canada | 0.000469 |
 
+![Évolution du centre de Wikipedia entre 2008 et 2018](results/figures/evolution_2008_vs_2018.png)
+
 - **Ce qui ne change pas** : `United States` reste solidement le centre de gravité de Wikipedia anglophone (ainsi que `United Kingdom`, `Germany`, `Canada`, `World War II`, `Race and ethnicity in the United States Census`).
 - **Le changement majeur (disparition totale des années !)** : en 2008, **6 pages d'années** (`2007`, `2006`, `2005`, `2004`, `2003`, `2001`) figuraient dans le Top 20 mondial (et même dans le Top 20 PPR de Nantes !). Elles ont **complètement disparu** en 2018 : à l'époque, le manuel de style Wikipedia (*MOS:DATE*) recommandait de lier systématiquement chaque date/année dans les articles, pratique dépréciée et nettoyée massivement par bots à partir de fin 2008. En 2018, ces artefacts syntaxiques laissent place aux grands hubs thématiques et éditoriaux (`World War II` #10 → #2, `The New York Times` #5, `Association football` #6, `List of sovereign states` #7, `Animal` #12, `China` #14).
 
@@ -311,7 +319,21 @@ Nous avons relancé exactement le même pipeline (`prepare` en `344,21 s` puis `
 
 ---
 
-## 8. Références
+## 8. Limites méthodologiques & regard critique
+
+1. **Biais résiduel du ratio pur `PPR(p) / PR(p)` sur les pages à faible degré entrant**
+   - Même avec le seuil `10/N`, les rangs #2 à #4 du Top 20 ratio 2018 (`Brittany (region)`, `Château des Ducs de Bretagne`, `Ile de Nantes` sans accent — doublon orthographique de `Île de Nantes` #12) partagent exactement le même `PPR ≈ 2,21e-4` et le même `PR ≈ 2,67e-8`. Ce sont des pages dont l'article `Nantes` est pratiquement l'unique lien entrant, atteignant ainsi le plafond mathématique du ratio (~`8 275×`), tandis que des entités nantaises majeures mais plus citées ailleurs (`FC Nantes`, `Loire-Atlantique`, `Université de Nantes`) ont un `PR` plus fort qui abaisse leur ratio.
+   - *Piste d'amélioration* : utiliser un dénominateur lissé $\frac{\text{PPR}(p)}{\text{PR}(p) + \varepsilon}$ ou une mesure d'information mutuelle / pondérée $\text{PPR}(p) \cdot \log\frac{\text{PPR}(p)}{\text{PR}(p)}$ pour équilibrer spécificité et notoriété locale.
+2. **Variance des benchmarks cloud & effet mémoire**
+   - Chaque taille de cluster (2, 4 et 6 workers) a été mesurée sur un seul run complet afin de préserver les crédits GCP (ce qui introduit une faible variance liée au réseau/ordonnancement cloud).
+   - Le speedup légèrement super-linéaire observé sur PPR à 4 workers (`2,21×` pour `2×` vCPU) s'explique par le doublement simultané de la RAM de cache (`18 Go → 36 Go`), qui limite la pression GC/spill, ainsi que par l'exécution de PPR juste après PR sur une JVM déjà chaude.
+3. **Nombre fixe d'itérations et biais linguistique**
+   - Avec exactement 20 itérations ($d^{20} = 0{,}85^{20} \approx 0{,}039$), le classement du Top 20 est déjà stabilisé, mais les scores bruts n'ont pas encore atteint la convergence numérique à $10^{-6}$ (qui demanderait ~50–60 itérations).
+   - Enfin, le dataset `enwiki` reflète la vision **anglophone** de Wikipedia et de Nantes (d'où la sur-représentation d'articles en anglais et de certaines traductions/variantes) ; un calcul similaire sur `frwiki` mettrait davantage en avant le tissu local francophone.
+
+---
+
+## 9. Références
 
 - S. Brin, L. Page. *The Anatomy of a Large-Scale Hypertextual Web Search Engine*. Computer Networks and ISDN Systems 30(1-7), 1998.
 - L. Page, S. Brin, R. Motwani, T. Winograd. *The PageRank Citation Ranking: Bringing Order to the Web*. Stanford InfoLab, 1999.
